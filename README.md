@@ -31,7 +31,22 @@ If you build the launcher from source, use `cargo install --locked --path .` and
 
 ## Connect a subscription
 
-In one terminal:
+### Attach an existing local proxy · tested on macOS
+
+Keep your existing CLIProxyAPI running. Initialize a fresh companion profile and name one model from your existing catalog:
+
+```sh
+harness-subscriptions init --attach ~/.cli-proxy-api/config.yaml --model <existing-model-id>
+harness-subscriptions serve
+```
+
+Attachment supports an existing HTTP listener bound to `127.0.0.1`. The generated profile exposes your chosen model through a second, TLS-enabled CLIProxyAPI process. It stores the original listener’s first local client key. The original process retains its provider credentials and routing policy. Select a subscription-backed route if your proxy also offers metered API keys.
+
+The Mac qualification used this path for chat, two coding Tasks, independent review and the combined project check. A new chat succeeded after restarting both processes. The test identified the local model route. Provider billing attribution depends on the upstream configuration.
+
+### Sign in with a new profile
+
+If you are starting without an existing proxy, CLIProxyAPI provides device sign-in:
 
 ```sh
 harness-subscriptions init
@@ -39,16 +54,7 @@ harness-subscriptions login codex
 harness-subscriptions serve
 ```
 
-Complete the provider's sign-in prompt. The login command also exposes Claude, Kimi, Antigravity, xAI and Devin where supported by the installed CLIProxyAPI. The live qualification used an existing Codex-capable profile. Other sign-ins require separate qualification.
-
-**Already running CLIProxyAPI?** Keep it running. In place of the three commands above, use a fresh companion profile and name one model from the existing catalog:
-
-```sh
-harness-subscriptions init --attach ~/.cli-proxy-api/config.yaml --model <existing-model-id>
-harness-subscriptions serve
-```
-
-Attachment supports an existing HTTP listener bound to `127.0.0.1`. The generated profile exposes your selected model through a second, TLS-enabled CLIProxyAPI process. It stores the original listener’s first local client key. The original process retains the provider credentials and its routing policy. Select a subscription-backed route if your proxy also offers metered API keys. An attached profile has its own empty OAuth directory.
+Complete the provider prompt shown in your terminal. Fresh device sign-in and token refresh remain unverified for this release. The launcher also delegates Claude, Kimi, Antigravity, xAI and Devin sign-ins where the installed CLIProxyAPI supports them.
 
 ## Start Harness
 
