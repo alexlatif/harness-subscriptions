@@ -91,3 +91,36 @@ fn attachment_exposes_one_named_route_and_keeps_oauth_separate() {
     assert_eq!(generated["auth-dir"].as_str(), dir.join("auth").to_str());
     assert!(!run(&dir, &["login", "codex"]).status.success());
 }
+
+#[test]
+fn cloud_modes_refuse_the_launcher_before_catalog_discovery() {
+    let temp = tempdir().unwrap();
+    let dir = temp.path().join("profile");
+    assert!(run(&dir, &["init"]).status.success());
+    for (name, value) in [
+        ("HARNESS_MANAGED_INFERENCE", "1"),
+        ("HARNESS_NODE_TIER", "small"),
+    ] {
+        let reply = Command::new(env!("CARGO_BIN_EXE_harness-subscriptions"))
+            .arg("--profile")
+            .arg(&dir)
+            .args([
+                "run",
+                "--model",
+                "test",
+                "--input-rate",
+                "1",
+                "--output-rate",
+                "1",
+                "--",
+                "true",
+            ])
+            .env_remove("HARNESS_MANAGED_INFERENCE")
+            .env_remove("HARNESS_NODE_TIER")
+            .env(name, value)
+            .output()
+            .unwrap();
+        assert!(!reply.status.success());
+        assert!(String::from_utf8_lossy(&reply.stderr).contains("self-hosted"));
+    }
+}
