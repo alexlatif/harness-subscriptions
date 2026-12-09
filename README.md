@@ -12,17 +12,41 @@ Harness ── pinned local HTTPS ── CLIProxyAPI ── provider
 
 ## Install
 
-Use a **self-hosted Harness build with local certificate support**. The integration introduces `HARNESS_LOCAL_MODEL_CERT_FILE` in the Harness provider. Older releases cannot authenticate this profile. Build and run the matching Harness source as described in its README.
-
-Install Rust, OpenSSL 3, curl and CLIProxyAPI. On macOS, `brew install cliproxyapi openssl@3` supplies the proxy and OpenSSL. The qualified proxy version is **7.3.0**. From this repository:
+The macOS arm64 bundle includes the compatible Harness server, web interface, Hound file tool, and subscription launcher. It runs on your Mac. Hosted Harness accounts continue to use their configured inference service. The binaries carry macOS ad-hoc signatures. Install Git, curl, OpenSSL 3 and CLIProxyAPI first. The tested CLIProxyAPI version is **7.3.0**.
 
 ```sh
-cargo install --locked --path .
+brew install cliproxyapi openssl@3
+mkdir -p ~/code/harness-local
+cd ~/code/harness-local
+base=https://github.com/alexlatif/harness-subscriptions/releases/download/v0.1.0
+curl -fLO "$base/harness-local-macos-arm64.tar.gz"
+curl -fLO "$base/SHA256SUMS"
+shasum -a 256 -c SHA256SUMS
+tar -xzf harness-local-macos-arm64.tar.gz
+cd harness-local
+export PATH="$PWD/bin:$PATH"
 ```
+
+If you build the launcher from source, use `cargo install --locked --path .` and supply a self-hosted Harness build that supports `HARNESS_LOCAL_MODEL_CERT_FILE`.
 
 ## Connect a subscription
 
-In one terminal:
+### Attach an existing local proxy · tested on macOS
+
+Keep your existing CLIProxyAPI running. Initialize a fresh companion profile and name one model from your existing catalog:
+
+```sh
+harness-subscriptions init --attach ~/.cli-proxy-api/config.yaml --model <existing-model-id>
+harness-subscriptions serve
+```
+
+Attachment supports an existing HTTP listener bound to `127.0.0.1`. The generated profile exposes your chosen model through a second, TLS-enabled CLIProxyAPI process. It stores the original listener’s first local client key. The original process retains its provider credentials and routing policy. Select a subscription-backed route if your proxy also offers metered API keys.
+
+The Mac qualification used this path for chat, two coding Tasks, independent review and the combined project check. A new chat succeeded after restarting both processes. The test identified the local model route. Provider billing attribution depends on the upstream configuration.
+
+### Sign in with a new profile
+
+If you are starting without an existing proxy, CLIProxyAPI provides device sign-in:
 
 ```sh
 harness-subscriptions init
@@ -30,33 +54,27 @@ harness-subscriptions login codex
 harness-subscriptions serve
 ```
 
-Complete the provider's sign-in prompt. The login command also exposes Claude, Kimi, Antigravity, xAI and Devin where supported by the installed CLIProxyAPI. The live qualification used an existing Codex-capable profile. Other sign-ins require separate qualification.
-
-**Already running CLIProxyAPI?** Keep it running. In place of the three commands above, use a fresh companion profile and name one model from the existing catalog:
-
-```sh
-harness-subscriptions init --attach ~/.cli-proxy-api/config.yaml --model <existing-model-id>
-harness-subscriptions serve
-```
-
-Attachment supports an existing HTTP listener bound to `127.0.0.1`. The generated profile exposes your selected model through a second, TLS-enabled CLIProxyAPI process. It stores the original listener’s first local client key. The original process retains the provider credentials and its routing policy. Select a subscription-backed route if your proxy also offers metered API keys. An attached profile has its own empty OAuth directory.
+Complete the provider prompt shown in your terminal. Fresh device sign-in and token refresh remain unverified for this release. The launcher also delegates Claude, Kimi, Antigravity, xAI and Devin sign-ins where the installed CLIProxyAPI supports them.
 
 ## Start Harness
 
-In another terminal, from the **Harness** checkout, list the catalog and use one of the returned IDs. The example values weight input and output at $1 per million tokens for Harness budgeting. Set the weights you want your workspace to enforce. Provider quotas and billing follow the account you selected.
+In another terminal, open the extracted bundle and use a model ID listed by your local profile. The example values weight input and output at $1 per million tokens for Harness budgeting. Set the weights you want your workspace to enforce. Provider quotas and billing follow the account you selected.
 
 ```sh
+cd ~/code/harness-local/harness-local
+export PATH="$PWD/bin:$PATH"
+export HARNESS_HOUND="$PWD/bin/hound-stdio"
 harness-subscriptions models
 harness-subscriptions run --model <catalog-id> \
   --input-rate 1000000 --output-rate 1000000 -- \
-  cargo run --locked -p harness-server --bin harness -- serve \
-    --state ./subscription-state --web web/dist --port 4177
+  harness serve \
+    --state ./subscription-state --web ./web --port 4177
 ```
 
 Open the one-use link printed by Harness and ask a question in chat. The terminal equivalent, with the matching Harness binary, is:
 
 ```sh
-cargo run --locked -p harness-server --bin harness -- work chat say \
+harness work chat say \
   --state ./subscription-state --new 'What is 137 times 29?'
 ```
 
@@ -74,7 +92,7 @@ The profile directory is private. It contains the TLS identity, client key, prox
 
 ## Explore the ecosystem
 
-- **Harness** gives each coding Task its own checkout and records the checks on the combined result. [Developer docs](https://harness.ragnarok.com/landing/docs/) · [Harness source](https://github.com/alexlatif/harness)
+- **Harness** gives each coding Task its own checkout and records the checks on the combined result. [Developer docs](https://harness.ragnarok.com/landing/docs/)
 - **OmniRoute** provides a self-hosted gateway with routing and fallback across providers. [Website](https://omniroute.online/) · [Source](https://github.com/cheaper-inference/OmniRoute)
 - **Cheaper Inference** offers metered model access. Its **Prompt Studio** project lets you optimize prompts against examples and evaluation criteria. [Model marketplace](https://cheaperinference.com/) · [Prompt Studio source](https://github.com/cheaper-inference/prompt-studio)
 

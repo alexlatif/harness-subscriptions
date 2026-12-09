@@ -322,6 +322,9 @@ fn main() -> Result<()> {
                 "Attached profile uses the existing proxy login"
             );
             let mut cmd = proxy(&dir);
+            if matches!(provider, LoginProvider::Codex) {
+                cmd.arg("-no-browser");
+            }
             cmd.arg(provider.flag());
             cmd
         }
@@ -339,7 +342,8 @@ fn main() -> Result<()> {
             command,
         } => {
             ensure!(
-                std::env::var("HARNESS_MANAGED_INFERENCE").as_deref() != Ok("1"),
+                std::env::var("HARNESS_MANAGED_INFERENCE").as_deref() != Ok("1")
+                    && std::env::var_os("HARNESS_NODE_TIER").is_none(),
                 "Use a self-hosted Harness workspace"
             );
             ensure!(
